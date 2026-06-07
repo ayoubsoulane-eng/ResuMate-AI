@@ -11,31 +11,52 @@ import {
   Star
 } from 'lucide-react';
 
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { getToken, paymentsApi } from '../services/api';
 
 function LandingPage() {
+  const navigate = useNavigate();
+  const token = getToken();
+
+  const handlePricingClick = async (planType: 'monthly' | 'pay_per_resume') => {
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const data = await paymentsApi.createCheckout(planType);
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      console.error('Checkout error:', err);
+      alert('Failed to start checkout process');
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-primary-100 selection:text-primary-900">
+    <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-indigo-100 selection:text-indigo-900">
       {/* Navigation */}
       <nav className="fixed w-full bg-white/80 backdrop-blur-md z-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
             <div className="flex items-center gap-2">
-              <div className="bg-primary-600 p-1.5 rounded-lg">
+              <div className="bg-indigo-600 p-1.5 rounded-lg">
                 <FileText className="text-white w-6 h-6" />
               </div>
               <span className="text-xl font-bold tracking-tight text-gray-900">ResuMate AI</span>
             </div>
             <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
-              <a href="#features" className="hover:text-primary-600 transition-colors">Features</a>
-              <a href="#how-it-works" className="hover:text-primary-600 transition-colors">How it Works</a>
-              <a href="#pricing" className="hover:text-primary-600 transition-colors">Pricing</a>
+              <a href="#features" className="hover:text-indigo-600 transition-colors">Features</a>
+              <a href="#how-it-works" className="hover:text-indigo-600 transition-colors">How it Works</a>
+              <a href="#pricing" className="hover:text-indigo-600 transition-colors">Pricing</a>
             </div>
             <div className="flex items-center gap-4">
-              <button className="text-sm font-medium text-gray-600 hover:text-gray-900 px-4 py-2 transition-colors">
+              <Link to="/login" className="text-sm font-medium text-gray-600 hover:text-gray-900 px-4 py-2 transition-colors">
                 Log in
-              </button>
-              <Link to="/dashboard" className="bg-primary-600 hover:bg-primary-700 text-white px-5 py-2.5 rounded-full text-sm font-semibold transition-all shadow-lg shadow-primary-500/25">
+              </Link>
+              <Link to="/dashboard" className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full text-sm font-semibold transition-all shadow-lg shadow-indigo-500/25">
                 Get Started
               </Link>
             </div>
@@ -56,18 +77,18 @@ function LandingPage() {
         
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-4xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 border border-primary-100 text-primary-700 text-xs font-semibold mb-6 animate-fade-in">
-              <span className="flex h-2 w-2 rounded-full bg-primary-500"></span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-6">
+              <span className="flex h-2 w-2 rounded-full bg-indigo-500"></span>
               The Future of Job Applications
             </div>
             <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-gray-900 mb-8 leading-[1.1]">
-              Land Your Dream Job with <span className="text-primary-600">AI-Powered</span> Resumes
+              Land Your Dream Job with <span className="text-indigo-600">AI-Powered</span> Resumes
             </h1>
             <p className="text-xl text-gray-600 mb-10 leading-relaxed max-w-2xl mx-auto">
               ResuMate AI helps job seekers generate ATS-optimized resumes and tailored cover letters in seconds. Bridge the gap between your experience and job requirements.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/dashboard" className="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white px-8 py-4 rounded-full text-lg font-bold transition-all shadow-xl shadow-primary-500/20 flex items-center justify-center gap-2 group">
+              <Link to="/dashboard" className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-full text-lg font-bold transition-all shadow-xl shadow-indigo-500/20 flex items-center justify-center gap-2 group">
                 Build My Resume Now
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
@@ -112,7 +133,7 @@ function LandingPage() {
       <section id="features" className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-base font-bold text-primary-600 tracking-wide uppercase mb-3">Features</h2>
+            <h2 className="text-base font-bold text-indigo-600 tracking-wide uppercase mb-3">Features</h2>
             <p className="text-4xl font-extrabold text-gray-900 tracking-tight sm:text-5xl">
               Everything you need to stand out
             </p>
@@ -157,11 +178,11 @@ function LandingPage() {
                 color: 'bg-indigo-500'
               }
             ].map((feature, i) => (
-              <div key={i} className="group p-8 rounded-3xl border border-gray-100 hover:border-primary-100 hover:shadow-2xl hover:shadow-primary-500/5 transition-all bg-white">
+              <div key={i} className="group p-8 rounded-3xl border border-gray-100 hover:border-indigo-100 hover:shadow-2xl hover:shadow-indigo-500/5 transition-all bg-white">
                 <div className={`${feature.color} w-14 h-14 rounded-2xl flex items-center justify-center mb-6 text-white shadow-lg`}>
                   <feature.icon className="w-7 h-7" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4 group-hover:text-primary-600 transition-colors">{feature.title}</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-4 group-hover:text-indigo-600 transition-colors">{feature.title}</h3>
                 <p className="text-gray-600 leading-relaxed">
                   {feature.description}
                 </p>
@@ -175,7 +196,7 @@ function LandingPage() {
       <section id="pricing" className="py-24 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-base font-bold text-primary-600 tracking-wide uppercase mb-3">Pricing</h2>
+            <h2 className="text-base font-bold text-indigo-600 tracking-wide uppercase mb-3">Pricing</h2>
             <p className="text-4xl font-extrabold text-gray-900 tracking-tight sm:text-5xl mb-6">
               Simple, transparent pricing
             </p>
@@ -204,19 +225,22 @@ function LandingPage() {
                   '7 days of access'
                 ].map((item, i) => (
                   <li key={i} className="flex items-center gap-3 text-gray-600">
-                    <CheckCircle className="w-5 h-5 text-primary-500" />
+                    <CheckCircle className="w-5 h-5 text-indigo-500" />
                     {item}
                   </li>
                 ))}
               </ul>
-              <button className="w-full py-4 px-6 rounded-2xl border border-gray-200 font-bold text-gray-900 hover:bg-gray-50 transition-colors">
+              <button 
+                onClick={() => handlePricingClick('pay_per_resume')}
+                className="w-full py-4 px-6 rounded-2xl border border-gray-200 font-bold text-gray-900 hover:bg-gray-50 transition-colors"
+              >
                 Choose Plan
               </button>
             </div>
 
             {/* Monthly Subscription */}
-            <div className="bg-white p-10 rounded-3xl border-2 border-primary-500 shadow-xl relative flex flex-col overflow-hidden">
-              <div className="absolute top-0 right-0 bg-primary-500 text-white px-4 py-1 text-xs font-bold uppercase tracking-widest rounded-bl-xl">
+            <div className="bg-white p-10 rounded-3xl border-2 border-indigo-500 shadow-xl relative flex flex-col overflow-hidden">
+              <div className="absolute top-0 right-0 bg-indigo-500 text-white px-4 py-1 text-xs font-bold uppercase tracking-widest rounded-bl-xl">
                 Most Popular
               </div>
               <div className="mb-8">
@@ -237,12 +261,15 @@ function LandingPage() {
                   'Priority Support'
                 ].map((item, i) => (
                   <li key={i} className="flex items-center gap-3 text-gray-600">
-                    <CheckCircle className="w-5 h-5 text-primary-500" />
+                    <CheckCircle className="w-5 h-5 text-indigo-500" />
                     {item}
                   </li>
                 ))}
               </ul>
-              <button className="w-full py-4 px-6 rounded-2xl bg-primary-600 text-white font-bold hover:bg-primary-700 transition-colors shadow-lg shadow-primary-500/25">
+              <button 
+                onClick={() => handlePricingClick('monthly')}
+                className="w-full py-4 px-6 rounded-2xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-500/25"
+              >
                 Get Started Unlimited
               </button>
             </div>
@@ -251,30 +278,30 @@ function LandingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-primary-900 relative overflow-hidden">
+      <section className="py-24 bg-indigo-900 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary-400 rounded-full blur-[120px]"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-indigo-400 rounded-full blur-[120px]"></div>
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="max-w-4xl mx-auto text-center text-white">
             <h2 className="text-4xl font-extrabold mb-8 tracking-tight">Ready to land your next role?</h2>
-            <p className="text-xl text-primary-100 mb-10 leading-relaxed">
+            <p className="text-xl text-indigo-100 mb-10 leading-relaxed">
               Join 15,000+ job seekers who have successfully used ResuMate AI to accelerate their career search.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-              <Link to="/dashboard" className="w-full sm:w-auto bg-white text-primary-900 px-10 py-4 rounded-full text-lg font-bold hover:bg-primary-50 transition-all flex items-center justify-center gap-2">
+              <Link to="/dashboard" className="w-full sm:w-auto bg-white text-indigo-900 px-10 py-4 rounded-full text-lg font-bold hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
                 Start For Free
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <div className="flex items-center gap-4">
                 <div className="flex -space-x-2">
                   {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="w-10 h-10 rounded-full border-2 border-primary-900 bg-gray-200 overflow-hidden">
+                    <div key={i} className="w-10 h-10 rounded-full border-2 border-indigo-900 bg-gray-200 overflow-hidden">
                       <img src={`https://i.pravatar.cc/100?img=${i + 10}`} alt="User" />
                     </div>
                   ))}
                 </div>
-                <div className="text-sm text-primary-200">
+                <div className="text-sm text-indigo-200">
                   <div className="flex items-center gap-1">
                     <div className="flex text-amber-400">
                       {[1, 2, 3, 4, 5].map((i) => (
@@ -296,15 +323,15 @@ function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="flex items-center gap-2">
-              <div className="bg-primary-600 p-1 rounded-lg">
+              <div className="bg-indigo-600 p-1 rounded-lg">
                 <FileText className="text-white w-5 h-5" />
               </div>
               <span className="text-lg font-bold tracking-tight text-gray-900">ResuMate AI</span>
             </div>
             <div className="flex gap-8 text-sm font-medium text-gray-500">
-              <a href="#" className="hover:text-primary-600 transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-primary-600 transition-colors">Terms of Service</a>
-              <a href="#" className="hover:text-primary-600 transition-colors">Contact Support</a>
+              <a href="#" className="hover:text-indigo-600 transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-indigo-600 transition-colors">Terms of Service</a>
+              <a href="#" className="hover:text-indigo-600 transition-colors">Contact Support</a>
             </div>
             <p className="text-sm text-gray-400">
               © 2024 ResuMate AI. All rights reserved.
