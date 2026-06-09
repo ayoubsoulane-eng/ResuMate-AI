@@ -26,8 +26,8 @@ function LandingPage() {
 
     try {
       const data = await paymentsApi.createCheckout(planType);
-      if (data.url) {
-        window.location.href = data.url;
+      if (data.session?.url) {
+        window.location.href = data.session.url;
       }
     } catch (err) {
       console.error('Checkout error:', err);

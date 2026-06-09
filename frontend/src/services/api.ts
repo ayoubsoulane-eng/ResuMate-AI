@@ -39,6 +39,48 @@ async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
   return response.json();
 }
 
+/**
+ * Normalize resume content from various possible formats to the frontend's expected format.
+ */
+function normalizeResumeContent(ai: any, fallback: any = {}) {
+  // If it's already in the frontend format, return it
+  if (ai.personalInfo && ai.experience && ai.skills) {
+    return ai;
+  }
+
+  // Otherwise, map from AI schema
+  return {
+    personalInfo: {
+      fullName: ai.contact?.name || fallback.personalInfo?.fullName || '',
+      email: ai.contact?.email || fallback.personalInfo?.email || '',
+      phone: ai.contact?.phone || fallback.personalInfo?.phone || '',
+      title: ai.contact?.title || ai.experience?.[0]?.title || fallback.personalInfo?.title || '',
+      summary: ai.summary || fallback.personalInfo?.summary || '',
+      location: ai.contact?.location || ai.experience?.[0]?.location || fallback.personalInfo?.location || '',
+    },
+    experience: (ai.experience || []).map((e: any) => ({
+      id: Math.random().toString(36).substr(2, 9),
+      company: e.company || '',
+      title: e.title || '',
+      location: e.location || '',
+      startDate: e.dates?.split('-')[0]?.trim() || '',
+      endDate: e.dates?.split('-')[1]?.trim() || '',
+      current: e.dates?.toLowerCase().includes('present') || false,
+      description: Array.isArray(e.bullets) ? e.bullets : (e.description ? [e.description] : []),
+    })),
+    education: (ai.education || []).map((e: any) => ({
+      id: Math.random().toString(36).substr(2, 9),
+      school: e.institution || e.school || '',
+      degree: e.degree || '',
+      field: '',
+      startDate: '',
+      endDate: e.year || e.endDate || '',
+      description: e.description || '',
+    })),
+    skills: Array.isArray(ai.skills) ? ai.skills : [],
+  };
+}
+
 // ---- Auth ----
 
 export const authApi = {
@@ -57,7 +99,16 @@ export const authApi = {
 
 export const resumesApi = {
   list: () => fetchWithAuth('/resumes'),
-  get: (id: string) => fetchWithAuth(`/resumes/${id}`),
+  get: async (id: string) => {
+    const data = await fetchWithAuth(`/resumes/${id}`);
+    if (data.resume) {
+      const parsed = typeof data.resume.content === 'string' 
+        ? JSON.parse(data.resume.content) 
+        : data.resume.content;
+      data.resume.content = normalizeResumeContent(parsed);
+    }
+    return data;
+  },
   create: (data: any) => fetchWithAuth('/resumes', {
     method: 'POST',
     body: JSON.stringify(data),
@@ -74,29 +125,65 @@ export const resumesApi = {
 // ---- AI ----
 
 export const aiApi = {
-  generateResume: (userData: any, jobDescription?: string) => fetchWithAuth('/ai/generate-resume', {
-    method: 'POST',
-    body: JSON.stringify({ userData, jobDescription }),
-  }),
-  generateCoverLetter: (userData: any, jobDescription: string, companyInfo?: string) => fetchWithAuth('/ai/generate-cover-letter', {
-    method: 'POST',
-    body: JSON.stringify({ userData, jobDescription, companyInfo }),
-  }),
-  analyze: (resumeContent: any, jobDescription: string) => fetchWithAuth('/ai/analyze', {
-    method: 'POST',
-    body: JSON.stringify({ resumeContent, jobDescription }),
-  }),
+  generateResume: async (content: any, jobDescription?: string) => {
+    // Map frontend content to backend expected format
+    const userData = {
+      contactInfo: JSON.stringify(content.personalInfo),
+      experience: content.experience.map((e: any) => 
+        `${e.title} at ${e.company}: ${Array.isArray(e.description) ? e.description.join('. ') : e.description}`
+      ).join('\n\n'),
+      education: content.education.map((e: any) => 
+        `${e.degree} from ${e.school}`
+      ).join('\n'),
+      skills: content.skills.join(', '),
+      projects: '', 
+    };
+    
+    const response = await fetchWithAuth('/ai/generate-resume', {
+      method: 'POST',
+      body: JSON.stringify({ userData, jobDescription }),
+    });
+
+    // Normalize AI response to frontend format
+    const normalized = normalizeResumeContent(response.generatedContent, content);
+    return { ...response, generatedContent: normalized };
+  },
+  generateCoverLetter: (content: any, jobDescription: string, companyInfo?: any) => {
+    // Map frontend content to backend expected format
+    const userData = {
+      name: content.personalInfo.fullName,
+      experience: content.experience.map((e: any) => 
+        `${e.title} at ${e.company}`
+      ).join(', '),
+    };
+
+    return fetchWithAuth('/ai/generate-cover-letter', {
+      method: 'POST',
+      body: JSON.stringify({ userData, jobDescription, companyInfo }),
+    });
+  },
+  analyze: (content: any, jobDescription: string) => {
+    // Backend expects string for resumeContent analysis
+    const resumeContent = JSON.stringify(content);
+    return fetchWithAuth('/ai/analyze', {
+      method: 'POST',
+      body: JSON.stringify({ resumeContent, jobDescription }),
+    });
+  },
 };
 
 // ---- PDF ----
 
 export const pdfApi = {
-  download: async (resumeId: string) => {
+  download: async (resumeId: string, template: string = 'modern') => {
     const token = getToken();
-    const response = await fetch(`${API_BASE_URL}/pdf/generate/${resumeId}`, {
+    const response = await fetch(`${API_BASE_URL}/pdf/export-resume`, {
+      method: 'POST',
       headers: {
+        'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
+      body: JSON.stringify({ resumeId, template }),
     });
 
     if (!response.ok) throw new Error('Failed to generate PDF');
@@ -105,7 +192,30 @@ export const pdfApi = {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `resume-${resumeId}.pdf`;
+    a.download = `resume-${resumeId.slice(0, 8)}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+  downloadFull: async (resumeId: string, coverLetter: string, template: string = 'modern') => {
+    const token = getToken();
+    const response = await fetch(`${API_BASE_URL}/pdf/export-full`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ resumeId, coverLetter, template }),
+    });
+
+    if (!response.ok) throw new Error('Failed to generate application PDF');
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `application-${resumeId.slice(0, 8)}.pdf`;
     document.body.appendChild(a);
     a.click();
     window.URL.revokeObjectURL(url);

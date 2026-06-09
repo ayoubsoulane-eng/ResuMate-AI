@@ -82,6 +82,7 @@ function ResumeBuilder() {
   const [content, setContent] = useState<ResumeContent>(initialContent);
   const [jobDescription, setJobDescription] = useState('');
   const [aiAnalysis, setAiAnalysis] = useState<any>(null);
+  const [coverLetter, setCoverLetter] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isGenerating, setIsGenerating] = useState<string | null>(null);
 
@@ -207,6 +208,19 @@ function ResumeBuilder() {
       }
     } catch (err) {
       alert('AI generation failed');
+    } finally {
+      setIsGenerating(null);
+    }
+  };
+
+  const generateCoverLetter = async () => {
+    if (!jobDescription) return alert('Please paste a job description first');
+    setIsGenerating('cover-letter');
+    try {
+      const data = await aiApi.generateCoverLetter(content, jobDescription);
+      setCoverLetter(data.coverLetter);
+    } catch (err) {
+      alert('Cover letter generation failed');
     } finally {
       setIsGenerating(null);
     }
@@ -648,16 +662,61 @@ function ResumeBuilder() {
                     onChange={(e) => setJobDescription(e.target.value)}
                     className="w-full bg-white border border-gray-200 rounded-lg p-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
-                  <button 
-                    onClick={handleAnalyze}
-                    disabled={isAnalyzing}
-                    className="w-full py-2 bg-gray-900 text-white rounded-lg text-xs font-bold hover:bg-gray-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    {isAnalyzing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                    Scan & Optimize
-                  </button>
+                  <div className="flex flex-col gap-2">
+                    <button 
+                      onClick={handleAnalyze}
+                      disabled={isAnalyzing}
+                      className="w-full py-2 bg-gray-900 text-white rounded-lg text-xs font-bold hover:bg-gray-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {isAnalyzing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                      Scan & Optimize
+                    </button>
+                    <button 
+                      onClick={generateCoverLetter}
+                      disabled={isGenerating === 'cover-letter'}
+                      className="w-full py-2 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-lg text-xs font-bold hover:bg-indigo-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {isGenerating === 'cover-letter' ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}
+                      Generate Cover Letter
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {/* Cover Letter Results */}
+              {coverLetter && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Cover Letter</h3>
+                    <button 
+                      onClick={() => {
+                        navigator.clipboard.writeText(coverLetter);
+                        alert('Copied to clipboard');
+                      }}
+                      className="text-[10px] font-bold text-indigo-600 hover:underline"
+                    >
+                      Copy Text
+                    </button>
+                  </div>
+                  <div className="p-4 bg-white border border-gray-200 rounded-2xl text-[11px] text-gray-600 leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto">
+                    {coverLetter}
+                  </div>
+                  <button 
+                    onClick={async () => {
+                      if (!id) await handleSave();
+                      try {
+                        await pdfApi.downloadFull(id || '', coverLetter);
+                      } catch (err) {
+                        alert('Failed to export full application');
+                      }
+                    }}
+                    className="w-full py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
+                  >
+                    <Download className="w-3 h-3" />
+                    Export Full Application (PDF)
+                  </button>
+                </div>
+              )}
 
               {/* Tips */}
               {!aiAnalysis && (
