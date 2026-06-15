@@ -34,6 +34,36 @@ export const TEMPLATES = {
     primaryColor: '#0f172a',
     fontFamily: 'system-ui, sans-serif',
   },
+  executive: {
+    name: 'Executive',
+    description: 'Dark header with gold accents, designed for senior leadership roles',
+    primaryColor: '#1a1a2e',
+    fontFamily: 'Playfair Display, Georgia, serif',
+  },
+  tech: {
+    name: 'Tech',
+    description: 'Modern tech-stack inspired design with gradient accents and monospace font',
+    primaryColor: '#0ea5e9',
+    fontFamily: 'JetBrains Mono, monospace',
+  },
+  creative: {
+    name: 'Creative',
+    description: 'Bold colors and asymmetric layout for design and marketing roles',
+    primaryColor: '#8b5cf6',
+    fontFamily: 'Poppins, sans-serif',
+  },
+  academic: {
+    name: 'Academic',
+    description: 'Publication-focused layout with citation formatting for research roles',
+    primaryColor: '#065f46',
+    fontFamily: 'Lora, Georgia, serif',
+  },
+  compact: {
+    name: 'Compact',
+    description: 'Space-efficient one-page design with optimized margins for experience-dense profiles',
+    primaryColor: '#334155',
+    fontFamily: 'Inter, sans-serif',
+  },
 };
 
 /**
