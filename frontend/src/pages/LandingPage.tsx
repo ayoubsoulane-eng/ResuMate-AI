@@ -8,15 +8,46 @@ import {
   Users, 
   ArrowRight,
   Shield,
-  Star
+  Star,
+  Gift,
+  Share2,
+  Loader2
 } from 'lucide-react';
 
 import { Link, useNavigate } from 'react-router-dom';
-import { getToken, paymentsApi } from '../services/api';
+import { getToken, paymentsApi, publicApi } from '../services/api';
+import DarkModeToggle from '../components/DarkModeToggle';
 
 function LandingPage() {
   const navigate = useNavigate();
   const token = getToken();
+  const [stats, setStats] = React.useState({ userCount: 5, resumeCount: 5, templateCount: 10 });
+
+  const [email, setEmail] = React.useState('');
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isSubscribed, setIsSubscribed] = React.useState(false);
+
+  React.useEffect(() => {
+    publicApi.getStats().then(setStats).catch(console.error);
+  }, []);
+
+  const handleLeadMagnet = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setIsSubmitting(true);
+    
+    try {
+      await publicApi.subscribeLead(email);
+      publicApi.downloadGuide();
+      setIsSubscribed(true);
+    } catch (err) {
+      console.error('Lead magnet error:', err);
+      alert('Something went wrong. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+      setEmail('');
+    }
+  };
 
   const handlePricingClick = async (planType: 'monthly' | 'pay_per_resume') => {
     if (!token) {
@@ -53,7 +84,8 @@ function LandingPage() {
               <a href="#pricing" className="hover:text-indigo-600 transition-colors">Pricing</a>
             </div>
             <div className="flex items-center gap-4">
-              <Link to="/login" className="text-sm font-medium text-gray-600 hover:text-gray-900 px-4 py-2 transition-colors">
+              <DarkModeToggle />
+              <Link to="/login" className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white px-4 py-2 transition-colors">
                 Log in
               </Link>
               <Link to="/dashboard" className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full text-sm font-semibold transition-all shadow-lg shadow-indigo-500/25">
@@ -110,15 +142,59 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* Lead Magnet Section */}
+      <section className="py-16 bg-indigo-50 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-100 rounded-full blur-3xl -mr-32 -mt-32 opacity-50"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="bg-white rounded-[32px] p-8 md:p-12 shadow-xl border border-indigo-100 flex flex-col md:flex-row items-center gap-12">
+            <div className="flex-1 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold mb-4">
+                <Gift className="w-3 h-3" />
+                Free Resource
+              </div>
+              <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Master the ATS Algorithms</h2>
+              <p className="text-lg text-gray-600 mb-0">Get our exclusive PDF guide: <span className="font-bold text-indigo-600">"Top 10 ATS Keywords for 2024"</span> and ensure your resume never gets filtered out again.</p>
+            </div>
+            <div className="w-full md:w-[400px]">
+              {isSubscribed ? (
+                <div className="bg-emerald-50 border border-emerald-100 p-6 rounded-2xl text-center animate-in zoom-in duration-500">
+                  <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-emerald-900 mb-2">Check your inbox!</h3>
+                  <p className="text-sm text-emerald-700">We've sent the guide to your email address.</p>
+                </div>
+              ) : (
+                <form onSubmit={handleLeadMagnet} className="space-y-4">
+                  <input 
+                    type="email" 
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-gray-900 shadow-sm"
+                  />
+                  <button 
+                    disabled={isSubmitting}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl text-lg font-bold transition-all shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Get Free Guide'}
+                  </button>
+                  <p className="text-[10px] text-gray-400 text-center">We respect your privacy. Unsubscribe at any time.</p>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Stats/Proof Section */}
       <section className="py-12 border-y border-gray-100 bg-gray-50/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {[
-              { label: 'Users Hired', value: '15,000+' },
-              { label: 'Resumes Generated', value: '50,000+' },
-              { label: 'Success Rate', value: '85%' },
-              { label: 'Time Saved', value: '12hrs/wk' },
+              { label: 'Early Adopters', value: `${stats.userCount}+` },
+              { label: 'Resumes Optimized', value: `${stats.resumeCount}+` },
+              { label: 'ATS Templates', value: stats.templateCount.toString() },
+              { label: 'Beta Feedback', value: 'Positive' },
             ].map((stat, i) => (
               <div key={i} className="text-center">
                 <div className="text-3xl font-bold text-gray-900 mb-1">{stat.value}</div>
@@ -142,14 +218,14 @@ function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             {[
               {
-                title: 'ATS Optimization',
-                description: 'Our AI ensures your resume passes through Applicant Tracking Systems by using the right keywords and formatting.',
+                title: 'Recruiter-Ready Scan',
+                description: 'Our AI ensures your resume passes through hiring filters (ATS) by using the right keywords and professional formatting.',
                 icon: Target,
                 color: 'bg-blue-500'
               },
               {
-                title: 'AI Tailoring',
-                description: 'Instantly tailor your resume and cover letter for each specific job description with one click.',
+                title: 'Instant Tailoring',
+                description: 'Automatically adapt your resume and cover letter for any specific job description with a single click.',
                 icon: Zap,
                 color: 'bg-purple-500'
               },
@@ -166,8 +242,8 @@ function LandingPage() {
                 color: 'bg-emerald-500'
               },
               {
-                title: 'Application Tracking',
-                description: 'Keep track of all your job applications, interviews, and follow-ups in one centralized dashboard.',
+                title: 'Simple Dashboard',
+                description: 'Keep track of all your job applications, resumes, and progress in one clean, easy-to-use interface.',
                 icon: CheckCircle,
                 color: 'bg-rose-500'
               },
@@ -258,7 +334,8 @@ function LandingPage() {
                   'Advanced ATS Optimization',
                   'Application Dashboard',
                   'Interview Prep Guides',
-                  'Priority Support'
+                  'Priority Support',
+                  'Cancel Anytime'
                 ].map((item, i) => (
                   <li key={i} className="flex items-center gap-3 text-gray-600">
                     <CheckCircle className="w-5 h-5 text-indigo-500" />
@@ -286,7 +363,7 @@ function LandingPage() {
           <div className="max-w-4xl mx-auto text-center text-white">
             <h2 className="text-4xl font-extrabold mb-8 tracking-tight">Ready to land your next role?</h2>
             <p className="text-xl text-indigo-100 mb-10 leading-relaxed">
-              Join 15,000+ job seekers who have successfully used ResuMate AI to accelerate their career search.
+              Join our growing community of job seekers using AI to accelerate their career search.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
               <Link to="/dashboard" className="w-full sm:w-auto bg-white text-indigo-900 px-10 py-4 rounded-full text-lg font-bold hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
@@ -294,13 +371,6 @@ function LandingPage() {
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <div className="flex items-center gap-4">
-                <div className="flex -space-x-2">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="w-10 h-10 rounded-full border-2 border-indigo-900 bg-gray-200 overflow-hidden">
-                      <img src={`https://i.pravatar.cc/100?img=${i + 10}`} alt="User" />
-                    </div>
-                  ))}
-                </div>
                 <div className="text-sm text-indigo-200">
                   <div className="flex items-center gap-1">
                     <div className="flex text-amber-400">
@@ -308,11 +378,20 @@ function LandingPage() {
                         <Star key={i} className="w-3 h-3 fill-current" />
                       ))}
                     </div>
-                    <span className="font-bold text-white">4.9/5</span>
+                    <span className="font-bold text-white uppercase tracking-widest text-[10px] ml-2 px-2 py-0.5 border border-indigo-400 rounded-full">Beta Phase</span>
                   </div>
-                  <span>Trusted by thousands</span>
+                  <span>Join our early access program</span>
                 </div>
               </div>
+            </div>
+            
+            <div className="mt-20 p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm">
+              <p className="text-indigo-200 font-medium mb-4 uppercase tracking-[0.2em] text-xs">Success Stories</p>
+              <h3 className="text-2xl font-bold mb-6">Real Results Coming Soon</h3>
+              <p className="text-indigo-100/60 max-w-xl mx-auto text-sm leading-relaxed">
+                We are currently in beta and collecting success stories from our early users. 
+                Want to be featured? Share your feedback after landing your first interview!
+              </p>
             </div>
           </div>
         </div>

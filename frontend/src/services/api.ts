@@ -231,3 +231,25 @@ export const paymentsApi = {
     body: JSON.stringify({ planType }),
   }),
 };
+
+// ---- Public/Leads ----
+
+export const publicApi = {
+  getStats: () => fetchWithAuth('/public/stats'),
+  subscribeLead: (email: string) => fetchWithAuth('/public/lead', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  }),
+  downloadGuide: () => {
+    window.open(`${API_BASE_URL}/public/lead`, '_blank');
+  },
+};
+
+// ---- Tutorial ----
+
+export const tutorialApi = {
+  chat: (message: string, context: any) => fetchWithAuth('/tutorial/chat', {
+    method: 'POST',
+    body: JSON.stringify({ message, context }),
+  }),
+};

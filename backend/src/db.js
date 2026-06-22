@@ -131,6 +131,27 @@ class Database {
     this.query(`UPDATE subscriptions SET status = ${this.escape(status)}, updated_at = CURRENT_TIMESTAMP WHERE id = ${this.escape(id)}`);
     return this.getSubscriptionById(id);
   }
+
+  // ---- Leads ----
+
+  createLead({ id, email }) {
+    this.query(
+      `INSERT INTO leads (id, email) VALUES (${this.escape(id)}, ${this.escape(email)})`
+    );
+    return { id, email };
+  }
+
+  // ---- Global Stats ----
+
+  getGlobalStats() {
+    const userCount = this.query(`SELECT COUNT(*) as count FROM users`)[0]?.count || 0;
+    const resumeCount = this.query(`SELECT COUNT(*) as count FROM resumes`)[0]?.count || 0;
+    return {
+      userCount,
+      resumeCount,
+      templateCount: 3, // Hardcoded as we have 3 templates in pdf-service.js
+    };
+  }
 }
 
 // Singleton

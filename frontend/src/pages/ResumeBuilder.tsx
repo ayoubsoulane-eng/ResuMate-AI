@@ -16,11 +16,17 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  FileText,
   Trash2,
-  X
+  X,
+  Layout,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { resumesApi, aiApi, pdfApi } from '../services/api';
+import ResumePreview from '../components/ResumePreview';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface Experience {
   id: string;
@@ -85,6 +91,10 @@ function ResumeBuilder() {
   const [coverLetter, setCoverLetter] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isGenerating, setIsGenerating] = useState<string | null>(null);
+  const [template, setTemplate] = useState<'modern' | 'professional' | 'minimalist' | 'executive' | 'creative' | 'academic' | 'tech' | 'simple' | 'bold' | 'elegant'>('modern');
+  const [showPreview, setShowPreview] = useState(true);
+  const [showTemplateGallery, setShowTemplateGallery] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState(0.75);
 
   useEffect(() => {
     if (id) {
@@ -287,6 +297,25 @@ function ResumeBuilder() {
 
         <div className="flex items-center gap-3">
           <button 
+            onClick={() => setShowTemplateGallery(true)}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-indigo-600 hover:bg-indigo-50 border border-indigo-100 rounded-xl transition-all shadow-sm"
+          >
+            <Layout className="w-4 h-4" />
+            <span className="hidden sm:inline">Templates</span>
+          </button>
+
+          <button 
+            onClick={() => setShowPreview(!showPreview)}
+            className={`p-2.5 rounded-xl border transition-all ${
+              showPreview ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : 'bg-white border-gray-200 text-gray-500'
+            }`}
+          >
+            <Eye className="w-4 h-4" />
+          </button>
+
+          <div className="h-6 w-[1px] bg-gray-200 mx-1"></div>
+
+          <button 
             onClick={handleSave}
             disabled={isSaving}
             className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-xl transition-all disabled:opacity-50"
@@ -338,7 +367,7 @@ function ResumeBuilder() {
         </aside>
 
         {/* Builder Area */}
-        <main className="flex-grow overflow-y-auto p-8 lg:p-12">
+        <main className={`flex-grow overflow-y-auto p-8 lg:p-12 transition-all duration-500 ${showPreview ? 'xl:max-w-xl' : 'max-w-6xl'}`}>
           <div className="max-w-2xl mx-auto">
             {currentStep === 1 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -349,13 +378,13 @@ function ResumeBuilder() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700">Full Name</label>
+                    <label className="text-sm font-bold text-black">Full Name</label>
                     <input 
                       type="text" 
                       value={content.personalInfo.fullName}
                       onChange={(e) => handlePersonalUpdate('fullName', e.target.value)}
                       placeholder="John Doe"
-                      className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                      className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-black"
                     />
                   </div>
                   <div className="space-y-2">
@@ -608,6 +637,51 @@ function ResumeBuilder() {
           </div>
         </main>
 
+        {/* Live Preview Panel */}
+        <AnimatePresence>
+          {showPreview && (
+            <motion.aside 
+              initial={{ opacity: 0, x: 20, width: 0 }}
+              animate={{ opacity: 1, x: 0, width: 'auto' }}
+              exit={{ opacity: 0, x: 20, width: 0 }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
+              className="flex-grow bg-slate-200/50 border-l border-gray-200 hidden lg:flex flex-col relative overflow-hidden"
+            >
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 bg-white/90 backdrop-blur-sm px-4 py-2 rounded-full shadow-lg border border-white">
+                <button 
+                  onClick={() => setPreviewZoom(Math.max(0.5, previewZoom - 0.1))}
+                  className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <Minimize2 className="w-4 h-4 text-gray-500" />
+                </button>
+                <span className="text-[10px] font-bold text-gray-400 w-12 text-center uppercase tracking-widest">{Math.round(previewZoom * 100)}%</span>
+                <button 
+                  onClick={() => setPreviewZoom(Math.min(1.2, previewZoom + 0.1))}
+                  className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <Maximize2 className="w-4 h-4 text-gray-500" />
+                </button>
+                <div className="h-4 w-[1px] bg-gray-200 mx-1"></div>
+                <div className="flex items-center gap-2 text-indigo-600 font-bold text-[10px] uppercase tracking-widest">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Live
+                </div>
+              </div>
+
+              <div className="flex-grow overflow-auto p-12 flex justify-center bg-slate-300/20">
+                <div 
+                  style={{ transform: `scale(${previewZoom})` }}
+                  className="origin-top transition-transform duration-300 h-fit"
+                >
+                  <div className="shadow-2xl shadow-slate-900/10 rounded-sm">
+                    <ResumePreview data={content} template={template} />
+                  </div>
+                </div>
+              </div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
+
         {/* AI Assistant Sidebar */}
         {aiSidebarOpen && (
           <aside className="w-80 bg-white border-l border-gray-200 flex flex-col hidden xl:flex">
@@ -748,6 +822,81 @@ function ResumeBuilder() {
           </aside>
         )}
       </div>
+      <AnimatePresence>
+        {showTemplateGallery && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              className="bg-white rounded-[32px] w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl"
+            >
+              <div className="p-8 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+                <div>
+                  <h2 className="text-2xl font-black text-gray-900">Template Gallery</h2>
+                  <p className="text-gray-500 text-sm">Choose a professional layout for your resume</p>
+                </div>
+                <button 
+                  onClick={() => setShowTemplateGallery(false)}
+                  className="p-3 hover:bg-white rounded-2xl transition-all border border-transparent hover:border-gray-200"
+                >
+                  <X className="w-6 h-6 text-gray-400" />
+                </button>
+              </div>
+              
+              <div className="flex-grow overflow-y-auto p-8">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                  {(['modern', 'professional', 'minimalist', 'executive', 'creative', 'academic', 'tech', 'simple', 'bold', 'elegant'] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => {
+                        setTemplate(t);
+                        setShowTemplateGallery(false);
+                      }}
+                      className={`group relative flex flex-col gap-3 transition-all ${
+                        template === t ? 'scale-100' : 'hover:scale-105'
+                      }`}
+                    >
+                      <div className={`aspect-[3/4] rounded-2xl border-4 overflow-hidden transition-all shadow-sm ${
+                        template === t ? 'border-indigo-600 ring-4 ring-indigo-50' : 'border-gray-100 group-hover:border-indigo-200'
+                      }`}>
+                        <div className="w-full h-full bg-gray-50 flex items-center justify-center">
+                          <FileText className={`w-12 h-12 ${template === t ? 'text-indigo-600' : 'text-gray-300'}`} />
+                        </div>
+                        {template === t && (
+                          <div className="absolute inset-0 bg-indigo-600/10 flex items-center justify-center">
+                            <div className="bg-white p-2 rounded-full shadow-lg">
+                              <CheckCircle2 className="w-6 h-6 text-indigo-600" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <span className={`text-xs font-bold uppercase tracking-widest text-center ${
+                        template === t ? 'text-indigo-600' : 'text-gray-500'
+                      }`}>
+                        {t}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-8 bg-gray-50 border-t border-gray-100 flex justify-end">
+                <button 
+                  onClick={() => setShowTemplateGallery(false)}
+                  className="px-8 py-3 bg-gray-900 text-white rounded-2xl font-bold hover:bg-gray-800 transition-all shadow-lg"
+                >
+                  Apply Template
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { resumesApi, pdfApi, removeToken } from '../services/api';
+import { motion } from 'framer-motion';
+import DarkModeToggle from '../components/DarkModeToggle';
 
 function Dashboard() {
   const [resumes, setResumes] = useState<any[]>([]);
@@ -126,7 +128,8 @@ function Dashboard() {
           </div>
           
           <div className="flex items-center gap-4">
-            <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-full transition-colors relative">
+            <DarkModeToggle />
+            <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-full transition-colors relative">
               <Bell className="w-5 h-5" />
               <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
             </button>
@@ -137,7 +140,11 @@ function Dashboard() {
         </header>
 
         <div className="p-8">
-          <div className="flex justify-between items-end mb-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex justify-between items-end mb-8"
+          >
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Welcome back, {user?.name?.split(' ')[0] || 'User'}!</h1>
               <p className="text-gray-500">Here's what's happening with your job applications.</p>
@@ -149,7 +156,7 @@ function Dashboard() {
               <Plus className="w-5 h-5" />
               Create New Resume
             </Link>
-          </div>
+          </motion.div>
 
           {/* Stats */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
@@ -158,7 +165,13 @@ function Dashboard() {
               { label: 'Applications Sent', value: '45', trend: '+12 this week', icon: Briefcase, color: 'text-purple-600', bg: 'bg-purple-50' },
               { label: 'Interview Rate', value: '24%', trend: '+5% from last month', icon: Clock, color: 'text-emerald-600', bg: 'bg-emerald-50' },
             ].map((stat, i) => (
-              <div key={i} className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+              <motion.div 
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+              >
                 <div className="flex items-center justify-between mb-4">
                   <div className={`${stat.bg} ${stat.color} p-3 rounded-xl`}>
                     <stat.icon className="w-6 h-6" />
@@ -167,12 +180,17 @@ function Dashboard() {
                 </div>
                 <div className="text-2xl font-bold text-gray-900">{stat.value}</div>
                 <div className="text-sm text-gray-500">{stat.label}</div>
-              </div>
+              </motion.div>
             ))}
           </div>
 
           {/* Recent Activity */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+          >
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
               <h2 className="text-lg font-bold text-gray-900">Recent Resumes</h2>
               <button className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">View All</button>
@@ -230,7 +248,7 @@ function Dashboard() {
                 ))
               )}
             </div>
-          </div>
+          </motion.div>
         </div>
       </main>
     </div>

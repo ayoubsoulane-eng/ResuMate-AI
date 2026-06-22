@@ -142,6 +142,51 @@ Job Description: ${jobDescription || 'Not provided'}`,
 }
 
 /**
+ * Generate a response for the AI Tutorial Assistant.
+ */
+export async function generateTutorialResponse(message, context = {}) {
+  if (!OPENAI_API_KEY) {
+    return "I'm your AI ResuMate Tutor! I can help you with writing a great resume. What part are you working on right now?";
+  }
+
+  try {
+    const { default: OpenAI } = await import('openai');
+    const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
+
+    const personality = context.personality === 'global-concierge' || context.currentStep === '0' 
+      ? `You are the Global Concierge for ResuMate AI. 
+         Your tone is premium, sophisticated, and highly professional. 
+         You don't just give advice; you provide a luxury guidance experience.
+         You know everything about the ResuMate AI platform and its premium features.
+         Focus on helping the user achieve maximum career impact.`
+      : `You are a friendly and helpful AI Resume Tutor for ResuMate AI. 
+         Your goal is to guide the user through the resume building process.
+         Be encouraging, concise, and provide actionable advice.`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `${personality}
+          Context: User is currently on the ${context.currentStep || 'Resume Builder'} section.`,
+        },
+        {
+          role: 'user',
+          content: message,
+        },
+      ],
+      temperature: 0.7,
+    });
+
+    return response.choices[0]?.message?.content || '';
+  } catch (err) {
+    console.error('Tutorial response error:', err.message);
+    return "I'm having a little trouble connecting right now, but I'm here to help! Try asking me about writing a summary or listing your skills.";
+  }
+}
+
+/**
  * Analyze a resume against a job description and provide ATS score / improvement suggestions.
  */
 export async function analyzeResumeFit(resumeContent, jobDescription) {

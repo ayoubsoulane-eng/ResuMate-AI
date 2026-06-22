@@ -53,7 +53,7 @@ export default function AuthPage({ mode = 'login' }: { mode?: 'login' | 'registe
             onClick={() => setIsLogin(!isLogin)}
             className="font-medium text-indigo-600 hover:text-indigo-500"
           >
-            {isLogin ? 'start your 14-day free trial' : 'sign in to your existing account'}
+            {isLogin ? 'create a free account' : 'sign in to your existing account'}
           </button>
         </p>
       </div>
@@ -69,7 +69,7 @@ export default function AuthPage({ mode = 'login' }: { mode?: 'login' | 'registe
           <form className="space-y-6" onSubmit={handleSubmit}>
             {!isLogin && (
               <div>
-                <label className="block text-sm font-medium text-gray-700">Full Name</label>
+                <label className="block text-sm font-medium text-black">Full Name</label>
                 <div className="mt-1 relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <User className="h-5 w-5 text-gray-400" />
@@ -79,7 +79,7 @@ export default function AuthPage({ mode = 'login' }: { mode?: 'login' | 'registe
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="appearance-none block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="appearance-none block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm text-black"
                     placeholder="John Doe"
                   />
                 </div>
